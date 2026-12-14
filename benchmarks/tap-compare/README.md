@@ -144,6 +144,20 @@ telemetry from the first rung, the pins recorded as applied).
 nohup setsid benchmarks/tap-compare/scaling-three-way/run.sh > s3.log 2>&1 &
 ```
 
+## The paper's tables and figures (`paper/`)
+
+`paper/make_final.py` builds the three comparison tables and the two scaling
+figures of the egernia article from the run directories under
+`docs/performance/`. It is run from a checkout of the paper
+(github.com/MicheleDelliVeneri/egernia-paper) and writes into its `tables/`
+and `figures/` directories; the docstring lists the run directories each
+argument takes. With no arguments it runs a self-check on synthetic rows and
+writes nothing:
+
+```bash
+uv run --no-project --with matplotlib python benchmarks/tap-compare/paper/make_final.py
+```
+
 ## Fairness rules (lane A — the only lane)
 
 This harness is **never pointed at a production service someone else

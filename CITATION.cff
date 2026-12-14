@@ -6,6 +6,9 @@ authors:
   - family-names: "Delli Veneri"
     given-names: "Michele"
     affiliation: "SKA Observatory"
+  - family-names: "Salgado"
+    given-names: "Jesus"
+    affiliation: "SKA Observatory"
 repository-code: "https://github.com/ska-telescope/egernia"
 url: "https://ska-telescope.github.io/egernia/"
 license: MIT
