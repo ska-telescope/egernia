@@ -48,6 +48,7 @@ plt.rcParams.update(
     {"font.size": 8, "axes.titlesize": 8, "legend.fontsize": 6.5, "pdf.fonttype": 42}
 )
 DBLW = 7.1
+VOID = ("void", "invalid")  # this script's word and the published reports' word
 CLASSES = ["Q01", "Q02", "Q03", "Q04", "Q05", "Q06", "Q07", "Q10", "Q11", "Q12", "Q13", "mix"]
 SHORT = {
     "argus": "argus",
@@ -101,7 +102,10 @@ def merge_rows(paths, filename):
 
 
 def verdict(rows):
-    """The protocol's rule on one cell's rungs: void, a server's name, or tie."""
+    """The protocol's rule on one cell's rungs: void, a server's name, or tie.
+
+    The same rule as tap_compare/publish.py, which calls a void cell "invalid".
+    """
     if any(x["generator_guard_ok"] != "True" for x in rows):
         return "void"
     stats = []
@@ -112,11 +116,12 @@ def verdict(rows):
         xs = [float(x["rps"]) for x in mine]
         half = 4.303 * st.stdev(xs) / math.sqrt(len(xs))
         stats.append((st.mean(xs), st.mean(xs) - half, st.mean(xs) + half, server))
+    if not stats:
+        return "void"  # every server was above the error ceiling
     stats.sort(reverse=True)
     best, rest = stats[0], stats[1:]
-    return (
-        best[3] if rest and all(best[1] > x[2] and best[0] >= 1.1 * x[0] for x in rest) else "tie"
-    )
+    # A server alone below the error ceiling wins: `rest` is empty and all() holds.
+    return best[3] if all(best[1] > x[2] and best[0] >= 1.1 * x[0] for x in rest) else "tie"
 
 
 def read_reports(paths):
@@ -174,13 +179,16 @@ def table(cells, servers, c, source, out: Path):
                 rps, ci, p95 = cell[s]
                 ci = ci.replace("%", r"\%")  # the report prints an error rate beside a failing cell
                 row += [rf"{rps}\,\pm\,{ci}".replace(r"\,\pm\,", r"$\,\pm\,$"), p95]
-            row.append(SHORT.get(cell["verdict"], "tie"))
+            row.append(SHORT.get(cell["verdict"], "void" if cell["verdict"] in VOID else "tie"))
             lines.append(" & ".join(row) + r" \\")
         if cls != classes[-1]:
             lines.append(r"\addlinespace[1pt]")
     t = tally(cells)
     order = [s for s in ("egernia", "argus", "dachs", "skycell", "pgsphere") if s in servers]
     counts = ", ".join(f"{SHORT[s]} {t.get(s, 0)}" for s in order) + f", ties {t.get('tie', 0)}"
+    void = sum(t.get(v, 0) for v in VOID)
+    if void:  # none in the published runs, so their footers are unchanged
+        counts += f", void {void}"
     lines += [
         r"\midrule",
         rf"\multicolumn{{{2 + 2 * len(servers) + 1}}}{{l}}{{All {len(cells)} cells "
@@ -273,7 +281,7 @@ def fig_replicas(path, out: Path):
     cs = sorted({int(x["concurrency"]) for x in s})
     cfg = [
         ("24b", "one database, 4 workers", "C0", "o"),
-        ("24r", "three standbys, 4 workers", "C3", "^"),
+        ("24r", "three standbys, 8 workers", "C3", "^"),
         ("24w", "one database, 8 workers", "C4", "s"),
     ]
     fig, axes = plt.subplots(1, 2, figsize=(DBLW, 2.5), layout="constrained", width_ratios=(1, 1.2))
@@ -492,6 +500,9 @@ if __name__ == "__main__":
                 verdict(rung("egernia-x", 100) + rung("argus-x", 95)) == "tie"
             )  # under ten percent
             assert verdict(rung("egernia-x", 100) + rung("argus-x", 50, "False")) == "void"
+            failing = [dict(x, error_fraction="0.5") for x in rung("argus-x", 500)]
+            assert verdict(rung("egernia-x", 100) + failing) == "egernia"  # sole clean server
+            assert verdict(failing) == "void"  # no clean server
             assert (Path(d) / "fig_threeway_scaling.pdf").stat().st_size > 1000
             assert (Path(d) / "fig_replicas.pdf").stat().st_size > 1000
         print("self-check ok (no run directories given; nothing written)")
