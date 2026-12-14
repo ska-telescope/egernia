@@ -137,32 +137,73 @@ PostgreSQL settings, worker counts, cpusets, the geometry backend), runs the
 gates (`taplint` conformance and the cross-server agreement check) and only
 then measures. Run them one at a time; each refuses while another is alive.
 
-Start with a smoke run of each:
+Two stacks share cores 8–15: argus, and the pg_sphere egernia of experiment 1.
+So `ab.sh` refuses while argus is running, and `run.sh` and `scaling.sh`
+refuse while the pg_sphere stack is. Stop one before starting the other:
 
 ```bash
-SCENARIO=backend-ab-smoke      benchmarks/tap-compare/final-skycell/ab.sh
-PHASE=a SCENARIO=final-smoke   benchmarks/tap-compare/final-skycell/run.sh
+# before experiment 1
+docker compose -p tap-compare -f benchmarks/tap-compare/docker-compose.argus.yml stop
+
+# after experiment 1, before experiments 2 and 3
+docker compose -p egernia-pgs -f docker-compose.yml \
+  -f benchmarks/tap-compare/final-skycell/pins/egernia-ab-pgsphere.yml stop
+```
+
+`run.sh` and `scaling.sh` start argus again themselves, under its pins.
+
+Start with a smoke run of each, in the same order and with the same stops:
+
+```bash
+SCENARIO=backend-ab-smoke       benchmarks/tap-compare/final-skycell/ab.sh
+PHASE=a SCENARIO=final-smoke    benchmarks/tap-compare/final-skycell/run.sh
 SCENARIO=scaling3-skycell-smoke benchmarks/tap-compare/final-skycell/scaling.sh
 ```
 
-Then the measurements, detached because they run for hours:
+Then the measurements. Each is launched detached because it runs for hours,
+and each must have finished before the next is launched: wait for its log to
+end with the `publish with:` line.
 
 ```bash
-cd benchmarks/tap-compare
-
-# experiment 1: skycell against pg_sphere, about 8 h
-nohup setsid final-skycell/ab.sh > ab.log 2>&1 &
+# experiment 1: skycell against pg_sphere, about 8 h (argus stopped)
+nohup setsid benchmarks/tap-compare/final-skycell/ab.sh > ab.log 2>&1 &
 
 # experiment 2: the three-way comparison, about 21 h per phase
-PHASE=a nohup setsid final-skycell/run.sh > final-a.log 2>&1 &   # one API worker
-PHASE=b nohup setsid final-skycell/run.sh > final-b.log 2>&1 &   # eight
+# (pg_sphere stack stopped; phase A finished before phase B starts)
+PHASE=a nohup setsid benchmarks/tap-compare/final-skycell/run.sh > final-a.log 2>&1 &
+PHASE=b nohup setsid benchmarks/tap-compare/final-skycell/run.sh > final-b.log 2>&1 &
 
 # experiment 3: the scaling tiers at 8, 16 and 24 CPUs, about 14 h
-nohup setsid final-skycell/scaling.sh > s3.log 2>&1 &
-
-# the standby experiment, egernia alone at 24 CPUs
-nohup setsid scaling-replicas/run.sh > replicas.log 2>&1 &
+nohup setsid benchmarks/tap-compare/final-skycell/scaling.sh > s3.log 2>&1 &
 ```
+
+### The standby experiment
+
+The article's standby experiment was measured with egernia on pg_sphere and
+was not repeated on skycell. Its driver, `scaling-replicas/run.sh`, does not
+layer `skycell.yml`, and it works on the containers and the volume of the
+`egernia` project. That volume, seeded in step 2, holds skycell footprints,
+and an API on pg_sphere refuses to start against them. The experiment
+therefore needs the `egernia` volume seeded on pg_sphere, which cannot exist
+at the same time as the skycell one.
+
+Run it as a separate pass, after experiments 1 to 3 are published, or on a
+host of its own:
+
+```bash
+# removes the egernia project's containers and its seeded volume
+docker compose -p egernia down -v
+
+# the same stack on pg_sphere, the compose file's default backend
+docker compose -p egernia up -d --build db tap-api tap-executor
+TARGET_PRODUCTS=500000 PYTHONPATH=dataset \
+  uv run --group dataset python -m egernia_dataset.seed
+
+nohup setsid benchmarks/tap-compare/scaling-replicas/run.sh > replicas.log 2>&1 &
+```
+
+`down -v` deletes the skycell data. The seeder is deterministic, so step 2
+brings it back, but the three-way experiments cannot run until it has.
 
 Follow a run with `grep PROGRESS <log>`. A run that stops can be continued
 with `RUN_NAME=<run directory>`; a run never overwrites another. `ONLY=egernia`
