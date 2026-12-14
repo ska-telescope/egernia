@@ -146,6 +146,9 @@ nohup setsid benchmarks/tap-compare/scaling-three-way/run.sh > s3.log 2>&1 &
 
 ## The paper's tables and figures (`paper/`)
 
+The whole path, from generating the data and deploying the three servers to
+these tables, is in `docs/reproducing-the-paper.md`.
+
 `paper/make_final.py` builds the three comparison tables and the two scaling
 figures of the egernia article from the run directories under
 `docs/performance/`. It is run from a checkout of the paper

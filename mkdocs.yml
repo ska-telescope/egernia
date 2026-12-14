@@ -61,6 +61,7 @@ nav:
   - Observability: observability.md
   - Autoscaling: autoscaling.md
   - Benchmarking: benchmarking.md
+  - Reproducing the paper's benchmark: reproducing-the-paper.md
   - Performance:
     - Results: performance/index.md
     - PostgreSQL and TAP load testing: postgres-performance.md
