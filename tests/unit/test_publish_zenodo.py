@@ -57,7 +57,8 @@ def record(metadata, *, id=10, submitted=False, version=None, concept=1):
 
 def test_metadata_uses_citation_and_release(metadata):
     assert metadata["creators"] == [
-        {"name": "Delli Veneri, Michele", "affiliation": "SKA Observatory"}
+        {"name": "Delli Veneri, Michele", "affiliation": "SKA Observatory"},
+        {"name": "Salgado, Jesus", "affiliation": "SKA Observatory"},
     ]
     assert metadata["license"] == "mit"
     assert metadata["upload_type"] == "software"

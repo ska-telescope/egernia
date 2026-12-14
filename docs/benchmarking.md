@@ -88,7 +88,9 @@ uv run --group tap-compare python benchmarks/tap-compare publish --run <run-name
 ```
 
 See `benchmarks/tap-compare/README.md` for the fairness rules and the claims
-policy.
+policy, and [Reproducing the paper's benchmark](reproducing-the-paper.md) for
+the steps from an empty host to the article's tables: generating the data,
+deploying the three servers and running each experiment.
 
 ## The archived results
 
