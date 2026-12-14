@@ -1,21 +1,23 @@
 """Tables A and B, the backend table and the two scaling figures of the paper,
 from the published run directories under docs/performance/ of this repository.
 
-Run it from a checkout of the paper (github.com/MicheleDelliVeneri/egernia-paper):
-it writes the tables into ./tables and the figures into ./figures there, unless
---tables and --out say otherwise.
+It writes the tables into ./tables and the figures into ./figures of the
+current directory; --tables and --out name other destinations. It reads only
+the run directories, so it runs from anywhere. From the root of this
+repository:
 
     uv run --no-project --with matplotlib python \
-        <egernia>/benchmarks/tap-compare/paper/make_final.py \
-        --run-ab <dir 20261117T003742Z-d360fb1e-tap-compare> \
-        --run-a  <dir 20261117T203446Z-d360fb1e-tap-compare> \
-                 <dir 20261123T081838Z-0809d7b3-tap-compare> \
-        --run-b  <dir 20261119T203938Z-19e19fcb-tap-compare> \
-                 <dir 20261123T145609Z-0809d7b3-tap-compare> \
-        --scaling <dir 20261120T184934Z-61542dc1-tap-compare-scaling> \
-                  <dir 20261123T213856Z-0809d7b3-tap-compare-scaling> \
-                  <dir 20261124T020908Z-fb71a9ae-tap-compare-scaling> \
-        --replicas <dir 20260910T084557Z-716fe2a1-tap-compare-scaling>
+        benchmarks/tap-compare/paper/make_final.py \
+        --tables <dir for the tables> --out <dir for the figures> \
+        --run-ab docs/performance/20261117T003742Z-d360fb1e-tap-compare \
+        --run-a  docs/performance/20261117T203446Z-d360fb1e-tap-compare \
+                 docs/performance/20261123T081838Z-0809d7b3-tap-compare \
+        --run-b  docs/performance/20261119T203938Z-19e19fcb-tap-compare \
+                 docs/performance/20261123T145609Z-0809d7b3-tap-compare \
+        --scaling docs/performance/20261120T184934Z-61542dc1-tap-compare-scaling \
+                  docs/performance/20261123T213856Z-0809d7b3-tap-compare-scaling \
+                  docs/performance/20261124T020908Z-fb71a9ae-tap-compare-scaling \
+        --replicas docs/performance/20260910T084557Z-716fe2a1-tap-compare-scaling
 
 Each run directory carries index.md (per-class tables with the publisher's
 verdicts), summary.csv (one row per rung) and resources.csv (the sampler
@@ -507,6 +509,8 @@ if __name__ == "__main__":
             assert (Path(d) / "fig_replicas.pdf").stat().st_size > 1000
         print("self-check ok (no run directories given; nothing written)")
         raise SystemExit
+    for d in (a.tables, a.out):
+        Path(d).mkdir(parents=True, exist_ok=True)
     if a.run_ab:
         cells, servers = read_report(a.run_ab, name=lambda target: target.split("-")[-1])
         t = table(

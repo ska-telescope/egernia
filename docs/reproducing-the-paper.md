@@ -193,13 +193,14 @@ provenance. The runs behind the article are listed in
 
 `benchmarks/tap-compare/paper/make_final.py` reads the published run
 directories and writes the three comparison tables and the two scaling
-figures. Run it from a checkout of the article, so that it writes into its
-`tables/` and `figures/`:
+figures. It writes into `./tables` and `./figures` of the current directory;
+`--tables` and `--out` name other destinations:
 
 ```bash
-P=<egernia>/docs/performance
+P=docs/performance
 uv run --no-project --python 3.14 --with matplotlib==3.11.2 \
-  python <egernia>/benchmarks/tap-compare/paper/make_final.py \
+  python benchmarks/tap-compare/paper/make_final.py \
+  --tables <dir for the tables> --out <dir for the figures> \
   --run-ab $P/20261117T003742Z-d360fb1e-tap-compare \
   --run-a  $P/20261117T203446Z-d360fb1e-tap-compare $P/20261123T081838Z-0809d7b3-tap-compare \
   --run-b  $P/20261119T203938Z-19e19fcb-tap-compare $P/20261123T145609Z-0809d7b3-tap-compare \
